@@ -1,0 +1,215 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* HostelHub design tokens. All colors are HSL, used as hsl(var(--token)). */
+
+@layer base {
+  :root {
+    --background: 40 20% 98%;
+    --foreground: 190 30% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 190 30% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 190 30% 12%;
+
+    /* Deep teal */
+    --primary: 182 62% 24%;
+    --primary-foreground: 40 20% 98%;
+
+    --secondary: 180 18% 93%;
+    --secondary-foreground: 190 30% 16%;
+
+    --muted: 180 12% 94%;
+    --muted-foreground: 190 10% 40%;
+
+    /* Warm amber */
+    --accent: 36 92% 52%;
+    --accent-foreground: 190 30% 12%;
+
+    --destructive: 0 72% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 58% 32%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 36 92% 46%;
+    --warning-foreground: 190 30% 12%;
+
+    --border: 180 14% 86%;
+    --input: 180 14% 86%;
+    --ring: 182 62% 30%;
+
+    --radius: 0.625rem;
+
+    --sidebar-background: 184 55% 14%;
+    --sidebar-foreground: 180 20% 92%;
+    --sidebar-primary: 36 92% 52%;
+    --sidebar-primary-foreground: 190 30% 12%;
+    --sidebar-accent: 184 40% 20%;
+    --sidebar-accent-foreground: 180 20% 96%;
+    --sidebar-border: 184 35% 22%;
+    --sidebar-ring: 36 92% 52%;
+  }
+
+  .dark {
+    --background: 190 30% 8%;
+    --foreground: 40 20% 96%;
+
+    --card: 190 28% 11%;
+    --card-foreground: 40 20% 96%;
+
+    --popover: 190 28% 11%;
+    --popover-foreground: 40 20% 96%;
+
+    --primary: 178 55% 42%;
+    --primary-foreground: 190 30% 8%;
+
+    --secondary: 190 22% 17%;
+    --secondary-foreground: 40 20% 96%;
+
+    --muted: 190 20% 16%;
+    --muted-foreground: 180 10% 65%;
+
+    --accent: 36 92% 55%;
+    --accent-foreground: 190 30% 8%;
+
+    --destructive: 0 65% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 50% 45%;
+    --success-foreground: 190 30% 8%;
+
+    --warning: 36 92% 55%;
+    --warning-foreground: 190 30% 8%;
+
+    --border: 190 20% 20%;
+    --input: 190 20% 20%;
+    --ring: 178 55% 42%;
+
+    --sidebar-background: 190 32% 6%;
+    --sidebar-foreground: 180 15% 90%;
+    --sidebar-primary: 36 92% 55%;
+    --sidebar-primary-foreground: 190 30% 8%;
+    --sidebar-accent: 190 25% 14%;
+    --sidebar-accent-foreground: 180 15% 96%;
+    --sidebar-border: 190 22% 16%;
+    --sidebar-ring: 36 92% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold tracking-tight;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.35);
+  }
+}
+
+@layer components {
+  /* Page container for portal screens */
+  .page-container {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Stat tiles on dashboards (occupancy, pending fees, open complaints) */
+  .stat-tile {
+    @apply rounded-lg border bg-card p-4 text-card-foreground shadow-sm;
+  }
+
+  /* Status badges used across rooms, fees, attendance and complaints */
+  .status-badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+  .status-present,
+  .status-paid,
+  .status-resolved,
+  .status-available {
+    @apply bg-success/15 text-success;
+  }
+  .status-absent,
+  .status-overdue,
+  .status-open {
+    @apply bg-destructive/15 text-destructive;
+  }
+  .status-pending,
+  .status-in-progress,
+  .status-partial {
+    @apply bg-warning/20 text-foreground;
+  }
+  .status-occupied {
+    @apply bg-primary/15 text-primary;
+  }
+
+  /* Data tables */
+  .data-table {
+    @apply w-full text-sm;
+  }
+  .data-table th {
+    @apply bg-muted px-3 py-2 text-left font-medium text-muted-foreground;
+  }
+  .data-table td {
+    @apply border-t px-3 py-2;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-muted/50;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    @apply bg-white text-black;
+  }
+}
