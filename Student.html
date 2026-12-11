@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Portal | HostelHub</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">H</div><div><b>HostelHub</b><span>Student portal</span></div></div>
+  <nav class="nav">
+    <button data-tab="home">Overview</button>
+    <button data-tab="complaints">Complaints</button>
+    <button onclick="logout()">Log out</button>
+  </nav>
+</header>
+<div class="wrap">
+  <section data-section="home">
+    <h2 id="hello"></h2><p class="sub">Your room, fees and attendance at a glance.</p>
+    <div class="grid" id="stats"></div>
+    <div class="card"><h3>Fee status</h3><div class="bar"><i id="feebar"></i></div><p id="feetext" class="sub"></p></div>
+    <div class="card"><h3>Recent attendance</h3><div class="scroll"><table id="att"></table></div></div>
+  </section>
+
+  <section data-section="complaints">
+    <div class="card">
+      <h3>Raise a complaint</h3>
+      <form id="cform">
+        <label for="ct">Title</label><input id="ct" required maxlength="80">
+        <label for="cd">Details</label><textarea id="cd" rows="3" required maxlength="500"></textarea>
+        <button class="btn">Submit complaint</button>
+      </form>
+    </div>
+    <div class="card"><h3>My complaints</h3><div class="scroll"><table id="clist"></table></div></div>
+  </section>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const sess = requireRole('Student');
+  function render() {
+    const d = load(), me = d.students.find(s => s.id === sess.id);
+    document.getElementById('hello').textContent = 'Hello, ' + me.name;
+    const roommates = d.students.filter(s => s.room === me.room && s.id !== me.id).map(s => s.name).join(', ') || 'None';
+    const due = me.fee.total - me.fee.paid;
+    document.getElementById('stats').innerHTML =
+      `<div class="card stat"><b>${esc(me.room)}</b><span>Room · mates: ${esc(roommates)}</span></div>
+       <div class="card stat"><b>${attendancePct(d, me.id)}%</b><span>Attendance</span></div>
+       <div class="card stat"><b>${money(due)}</b><span>Fees due</span></div>
+       <div class="card stat"><b>${esc(me.course)}</b><span>Course</span></div>`;
+    document.getElementById('feebar').style.width = Math.round(me.fee.paid / me.fee.total * 100) + '%';
+    document.getElementById('feetext').textContent = `${money(me.fee.paid)} paid of ${money(me.fee.total)}`;
+    const dates = Object.keys(d.attendance).sort().reverse().slice(0, 7);
+    document.getElementById('att').innerHTML = '<tr><th>Date</th><th>Status</th></tr>' + dates.map(x => {
+      const p = d.attendance[x][me.id] === 'P';
+      return `<tr><td>${x}</td><td><span class="badge ${p ? 'ok' : 'bad'}">${p ? 'Present' : 'Absent'}</span></td></tr>`;
+    }).join('');
+    const mine = d.complaints.filter(c => c.studentId === me.id).reverse();
+    document.getElementById('clist').innerHTML = mine.length
+      ? '<tr><th>Date</th><th>Title</th><th>Status</th></tr>' + mine.map(c =>
+        `<tr><td>${c.date}</td><td>${esc(c.title)}</td><td><span class="badge ${c.status === 'Resolved' ? 'ok' : 'warn'}">${c.status}</span></td></tr>`).join('')
+      : '<tr><td>No complaints yet. Use the form above to raise one.</td></tr>';
+  }
+  document.getElementById('cform').onsubmit = e => {
+    e.preventDefault();
+    const d = load();
+    d.complaints.push({ id: Date.now(), studentId: sess.id, title: ct.value.trim(), detail: cd.value.trim(), status: 'Pending', date: today() });
+    save(d); e.target.reset(); render();
+  };
+  initTabs(); render();
+</script>
+</body>
+</html>
