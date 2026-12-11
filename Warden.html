@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warden Portal | HostelHub</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">H</div><div><b>HostelHub</b><span>Warden portal</span></div></div>
+  <nav class="nav">
+    <button data-tab="overview">Overview</button>
+    <button data-tab="students">Students</button>
+    <button data-tab="rooms">Rooms</button>
+    <button data-tab="attendance">Attendance</button>
+    <button data-tab="complaints">Complaints</button>
+    <button onclick="logout()">Log out</button>
+  </nav>
+</header>
+<div class="wrap">
+  <section data-section="overview">
+    <h2>Overview</h2><p class="sub">Live numbers from your hostel.</p>
+    <div class="grid" id="stats"></div>
+    <button class="btn ghost sm" id="reset">Reset demo data</button>
+  </section>
+
+  <section data-section="students">
+    <div class="card">
+      <h3>Add student</h3>
+      <form id="sform" class="two">
+        <div><label for="sn">Full name</label><input id="sn" required></div>
+        <div><label for="su">Username</label><input id="su" required></div>
+        <div><label for="sc">Course</label><input id="sc" required></div>
+        <div><label for="sr">Room</label><select id="sr"></select></div>
+        <div><button class="btn">Add student</button></div>
+      </form>
+      <div class="msg" id="smsg" role="status"></div>
+    </div>
+    <div class="card"><h3>All students</h3><div class="scroll"><table id="slist"></table></div></div>
+  </section>
+
+  <section data-section="rooms">
+    <div class="card"><h3>Room occupancy</h3><div class="scroll"><table id="rlist"></table></div></div>
+  </section>
+
+  <section data-section="attendance">
+    <div class="card">
+      <h3>Mark attendance for <span id="today"></span></h3>
+      <div class="scroll"><table id="alist"></table></div>
+      <p><button class="btn" id="asave">Save register</button> <span id="amsg" class="note"></span></p>
+    </div>
+  </section>
+
+  <section data-section="complaints">
+    <div class="card"><h3>Complaints</h3><div class="scroll"><table id="clist"></table></div></div>
+  </section>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  requireRole('Warden');
+  const $ = id => document.getElementById(id);
+  const occ = (d, no) => d.students.filter(s => s.room === no).length;
+
+  function render() {
+    const d = load();
+    const cap = d.rooms.reduce((a, r) => a + r.capacity, 0);
+    const pending = d.complaints.filter(c => c.status === 'Pending').length;
+    const due = d.students.reduce((a, s) => a + s.fee.total - s.fee.paid, 0);
+    $('stats').innerHTML =
+      `<div class="card stat"><b>${d.students.length}</b><span>Students</span></div>
+       <div class="card stat"><b>${d.students.length}/${cap}</b><span>Beds occupied</span></div>
+       <div class="card stat"><b>${pending}</b><span>Pending complaints</span></div>
+       <div class="card stat"><b>${money(due)}</b><span>Fees outstanding</span></div>`;
+
+    $('sr').innerHTML = d.rooms.filter(r => occ(d, r.no) < r.capacity)
+      .map(r => `<option>${esc(r.no)}</option>`).join('') || '<option value="">No free rooms</option>';
+
+    $('slist').innerHTML = '<tr><th>Name</th><th>Username</th><th>Course</th><th>Room</th><th>Fees due</th><th>Attendance</th><th></th></tr>' +
+      d.students.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.username)}</td><td>${esc(s.course)}</td><td>${esc(s.room)}</td>
+        <td>${money(s.fee.total - s.fee.paid)}</td><td>${attendancePct(d, s.id)}%</td>
+        <td><button class="btn ghost sm" data-del="${s.id}">Remove</button></td></tr>`).join('');
+
+    $('rlist').innerHTML = '<tr><th>Room</th><th>Occupied</th><th>Residents</th></tr>' +
+      d.rooms.map(r => {
+        const names = d.students.filter(s => s.room === r.no).map(s => esc(s.name)).join(', ') || '—';
+        const full = occ(d, r.no) >= r.capacity;
+        return `<tr><td>${esc(r.no)}</td><td><span class="badge ${full ? 'warn' : 'ok'}">${occ(d, r.no)}/${r.capacity}</span></td><td>${names}</td></tr>`;
+      }).join('');
+
+    const t = d.attendance[today()] || {};
+    $('today').textContent = today();
+    $('alist').innerHTML = '<tr><th>Student</th><th>Room</th><th>Present</th></tr>' +
+      d.students.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.room)}</td>
+        <td><input type="checkbox" data-att="${s.id}" ${t[s.id] !== 'A' ? 'checked' : ''} aria-label="Present: ${esc(s.name)}"></td></tr>`).join('');
+
+    const name = id => (d.students.find(s => s.id === id) || {}).name || 'Unknown';
+    $('clist').innerHTML = d.complaints.length
+      ? '<tr><th>Date</th><th>Student</th><th>Title</th><th>Details</th><th>Status</th><th></th></tr>' +
+        d.complaints.slice().reverse().map(c => `<tr><td>${c.date}</td><td>${esc(name(c.studentId))}</td><td>${esc(c.title)}</td>
+          <td>${esc(c.detail)}</td><td><span class="badge ${c.status === 'Resolved' ? 'ok' : 'warn'}">${c.status}</span></td>
+          <td>${c.status === 'Pending' ? `<button class="btn sm" data-res="${c.id}">Mark resolved</button>` : ''}</td></tr>`).join('')
+      : '<tr><td>No complaints.</td></tr>';
+  }
+
+  $('sform').onsubmit = e => {
+    e.preventDefault();
+    const d = load(), user = $('su').value.trim();
+    if (!$('sr').value) { $('smsg').textContent = 'No free rooms available.'; return; }
+    if (d.students.some(s => s.username === user)) { $('smsg').textContent = 'That username is taken.'; return; }
+    d.students.push({ id: Date.now(), name: $('sn').value.trim(), username: user, password: 'student123',
+      course: $('sc').value.trim(), room: $('sr').value, fee: { total: 60000, paid: 0 } });
+    save(d); e.target.reset();
+    $('smsg').textContent = 'Student added. Default password: student123'; render();
+  };
+  document.addEventListener('click', e => {
+    const d = load();
+    if (e.target.dataset.del) {
+      if (!confirm('Remove this student?')) return;
+      d.students = d.students.filter(s => s.id !== +e.target.dataset.del); save(d); render();
+    }
+    if (e.target.dataset.res) {
+      d.complaints.find(c => c.id === +e.target.dataset.res).status = 'Resolved'; save(d); render();
+    }
+  });
+  $('asave').onclick = () => {
+    const d = load(); d.attendance[today()] = {};
+    document.querySelectorAll('[data-att]').forEach(c => d.attendance[today()][c.dataset.att] = c.checked ? 'P' : 'A');
+    save(d); $('amsg').textContent = 'Saved.'; render();
+  };
+  $('reset').onclick = () => { if (confirm('Reset all data to the demo set?')) { resetData(); render(); } };
+  initTabs(); render();
+</script>
+</body>
+</html>
