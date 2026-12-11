@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login | HostelHub Management System</title>
+<meta name="description" content="Sign in to the college hostel student or warden portal to manage rooms, attendance, fees, and complaints.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="layout">
+  <section class="hero">
+    <div class="brand"><div class="mark">H</div><div><b>HostelHub</b><span>Management System</span></div></div>
+    <div>
+      <div>Smarter hostel living</div>
+      <h1>A better way to manage <em>hostel life.</em></h1>
+      <p>Everything students and wardens need, connected in one simple digital platform.</p>
+      <div class="points">
+        <div class="point"><b>Student records</b><span>Organised and easy to find</span></div>
+        <div class="point"><b>Room allocation</b><span>Live occupancy at a glance</span></div>
+        <div class="point"><b>Daily attendance</b><span>Simple, accurate registers</span></div>
+      </div>
+    </div>
+    <small>Secure, reliable, and built for campus life</small>
+  </section>
+
+  <main class="panel">
+    <div class="card-login">
+      <div class="brand"><div class="mark">H</div><div><b>HostelHub</b><span>Management System</span></div></div>
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to your hostel portal to continue</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-role="Student"><b>Student</b><small>Resident portal</small></button>
+        <button class="tab" role="tab" aria-selected="false" data-role="Warden"><b>Warden</b><small>Admin portal</small></button>
+      </div>
+
+      <form id="login" autocomplete="off">
+        <label for="user">Username</label><input id="user" required>
+        <label for="pass">Password</label><input id="pass" type="password" required>
+        <div class="row"><label><input type="checkbox"> Remember me</label><a href="#">Forgot password?</a></div>
+        <button class="btn full" id="submit">Sign in as Student</button>
+      </form>
+
+      <div class="divider">or try the demo</div>
+      <div class="two">
+        <button class="btn ghost" data-demo="Student">Student demo</button>
+        <button class="btn ghost" data-demo="Warden">Warden demo</button>
+      </div>
+      <p class="note">No real credentials or student information required.</p>
+      <div class="msg" id="msg" role="status"></div>
+      <p class="note">© 2026 College Hostel · B.Tech Project Prototype</p>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  let role = 'Student';
+  const $ = id => document.getElementById(id);
+  const setRole = r => {
+    role = r;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.role === r)));
+    $('submit').textContent = 'Sign in as ' + r; $('msg').textContent = '';
+  };
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => setRole(t.dataset.role));
+  document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
+    setRole(b.dataset.demo);
+    $('user').value = b.dataset.demo === 'Student' ? 'student1' : 'warden';
+    $('pass').value = b.dataset.demo === 'Student' ? 'student123' : 'warden123';
+  });
+  $('login').onsubmit = e => {
+    e.preventDefault();
+    const s = login(role, $('user').value.trim(), $('pass').value);
+    if (!s) { $('msg').textContent = 'Wrong username or password.'; return; }
+    sessionStorage.setItem(SESS, JSON.stringify(s));
+    location.href = role === 'Student' ? 'student.html' : 'warden.html';
+  };
+  const s = session(); if (s) location.href = s.role === 'Student' ? 'student.html' : 'warden.html';
+</script>
+</body>
+</html>
